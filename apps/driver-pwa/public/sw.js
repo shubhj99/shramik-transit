@@ -1,11 +1,11 @@
-const cacheName = 'shramik-driver-v1'
+importScripts('/precache.js')
+const {assets, version} = self.SHRAMIK_PRECACHE
+const cacheName = 'shramik-driver-' + version
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName)
   const index = await fetch('/', {cache:'reload'})
   if (!index.ok) throw new Error('Unable to cache the application shell')
-  const html = await index.clone().text()
-  const assets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest))"/g)].map(match => match[1])
-  await cache.addAll(['/icon.svg', ...assets])
+  await cache.addAll(['/icon.svg', '/manifest.webmanifest', ...assets])
   await cache.put('/', index)
 })()))
 self.addEventListener('activate', event => event.waitUntil((async () => {
