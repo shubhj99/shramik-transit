@@ -1,0 +1,1 @@
+{"name":"@shramik/worker-lite","private":true,"type":"module","scripts":{"dev":"vite --port 5174","build":"vite build","typecheck":"tsc","preview":"vite preview --port 5174"},"dependencies":{"react":"^19.2.0","react-dom":"^19.2.0","qrcode":"^1.5.4"},"devDependencies":{"vite":"^7.1.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","@types/qrcode":"^1.5.5"}}

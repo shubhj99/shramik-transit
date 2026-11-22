@@ -1,0 +1,1 @@
+{"name":"@shramik/driver-pwa","private":true,"type":"module","scripts":{"dev":"vite --port 5173","build":"vite build","typecheck":"tsc","preview":"vite preview --port 5173"},"dependencies":{"react":"^19.2.0","react-dom":"^19.2.0","idb":"^8.0.0","html5-qrcode":"^2.3.8","motion":"^12.0.0"},"devDependencies":{"vite":"^7.1.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0"}}

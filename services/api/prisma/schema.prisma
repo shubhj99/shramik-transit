@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum ShiftType {
+  MORNING_0600
+  AFTERNOON_1400
+  NIGHT_2200
+}
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+  UNDISCLOSED
+}
+enum VehicleType {
+  E_RICKSHAW
+  TEMPO_TRAVELLER
+  MINI_BUS
+  EV_VAN
+}
+enum TripStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum BoardingStatus {
+  SCHEDULED
+  BOARDED
+  DROPPED
+  NO_SHOW
+  CANCELLED
+}
+enum BoardingMethod {
+  QR_SCAN
+  DRIVER_TAP
+  GEOFENCE
+}
+enum IncidentType {
+  SOS
+  ROUTE_DEVIATION
+  NIGHT_ESCORT_MISSING
+}
+enum LedgerAccount {
+  EMPLOYER_SUBSIDY
+  WORKER_COPAY
+  VENDOR_PAYABLE
+}
+model IndustrialCluster {
+  id String @id
+  name String
+  boundary Unsupported("geometry(Polygon, 4326)")?
+  factories Factory[]
+  stops VirtualStop[]
+  vendors FleetVendor[]
+  corridors RouteCorridor[]
+  trips Trip[]
+}
+model Factory {
+  id String @id
+  clusterId String
+  cluster IndustrialCluster @relation(fields: [clusterId], references: [id])
+  name String
+  employerSubsidyPercent Int
+  maxSubsidyCapInr Decimal @db.Decimal(10, 2)
+  minimumCopayPaise Int @default(0)
+  requireAttendanceSync Boolean @default(true)
+  timezone String @default("Asia/Kolkata")
+  shifts Shift[]
+  gates FactoryGate[]
+  workers Worker[]
+  @@index([clusterId])
+}
+model Shift {
+  id String @id
+  factoryId String
+  factory Factory @relation(fields: [factoryId], references: [id])
+  type ShiftType
+  localMinute Int
+  workers Worker[]
+  @@unique([factoryId, type])
+}
+model FactoryGate {
+  id String @id
+  factoryId String
+  factory Factory @relation(fields: [factoryId], references: [id])
+  name String
+  location Unsupported("geography(Point, 4326)")?
+  bookings BookingAndBoardingLog[]
+  @@index([factoryId])
+}
+model Worker {
+  id String @id
+  factoryId String
+  factory Factory @relation(fields: [factoryId], references: [id])
+  employeeCode String
+  name String
+  contractorName String
+  phone String @unique
+  preferredLanguage String @default("en")
+  gender Gender
+  homeLocation Unsupported("geography(Point, 4326)")?
+  qrBadgeToken String @unique
+  walletBalanceInr Decimal @default(0) @db.Decimal(10, 2)
+  assignedShiftId String
+  shift Shift @relation(fields: [assignedShiftId], references: [id])
+  pickupStopId String
+  stop VirtualStop @relation(fields: [pickupStopId], references: [id])
+  bookings BookingAndBoardingLog[]
+  @@unique([factoryId, employeeCode])
+  @@index([assignedShiftId])
+}
+model VirtualStop {
+  id String @id
+  clusterId String
+  cluster IndustrialCluster @relation(fields: [clusterId], references: [id])
+  name String
+  vernacularNames Json
+  location Unsupported("geography(Point, 4326)")?
+  geofenceRadiusMeters Int @default(100)
+  workers Worker[]
+  bookings BookingAndBoardingLog[]
+  @@index([clusterId])
+}
+model FleetVendor {
+  id String @id
+  clusterId String
+  cluster IndustrialCluster @relation(fields: [clusterId], references: [id])
+  name String
+  ratePaisePerKm Int
+  vehicles Vehicle[]
+  drivers Driver[]
+  @@index([clusterId])
+}
+model Vehicle {
+  id String @id
+  vendorId String
+  vendor FleetVendor @relation(fields: [vendorId], references: [id])
+  registration String @unique
+  type VehicleType
+  seatCapacity Int
+  isEv Boolean
+  driver Driver?
+  trips Trip[]
+  @@index([vendorId])
+}
+model Driver {
+  id String @id
+  vendorId String
+  vendor FleetVendor @relation(fields: [vendorId], references: [id])
+  vehicleId String @unique
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  name String
+  phone String @unique
+  licenseNumber String @unique
+  licenseExpiry DateTime @db.Timestamptz
+  kycVerified Boolean
+  bgCheckVerified Boolean
+  photoUrl String?
+}
+model RouteCorridor {
+  id String @id @default(uuid())
+  clusterId String
+  cluster IndustrialCluster @relation(fields: [clusterId], references: [id])
+  waypoints Json
+  plannedPath Unsupported("geography(LineString, 4326)")?
+  trips Trip[]
+  @@index([clusterId])
+}
+model Trip {
+  id String @id @default(uuid())
+  clusterId String
+  cluster IndustrialCluster @relation(fields: [clusterId], references: [id])
+  vehicleId String
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  corridorId String
+  corridor RouteCorridor @relation(fields: [corridorId], references: [id])
+  shiftType ShiftType
+  serviceDate String
+  isReturn Boolean @default(false)
+  scheduledDeparture DateTime @db.Timestamptz
+  scheduledArrival DateTime @db.Timestamptz
+  status TripStatus @default(SCHEDULED)
+  requiresSecurityEscort Boolean @default(false)
+  escortVerifiedAt DateTime? @db.Timestamptz
+  completedAt DateTime? @db.Timestamptz
+  actualDistanceMeters Int @default(0)
+  lastLat Float?
+  lastLng Float?
+  lastPingAt DateTime? @db.Timestamptz
+  bookings BookingAndBoardingLog[]
+  incidents SafetyIncident[]
+  @@index([clusterId, serviceDate, shiftType])
+  @@index([vehicleId, scheduledDeparture, scheduledArrival])
+}
+model BookingAndBoardingLog {
+  id String @id @default(uuid())
+  tripId String
+  trip Trip @relation(fields: [tripId], references: [id])
+  workerId String
+  worker Worker @relation(fields: [workerId], references: [id])
+  pickupStopId String
+  pickupStop VirtualStop @relation(fields: [pickupStopId], references: [id])
+  dropGateId String
+  dropGate FactoryGate @relation(fields: [dropGateId], references: [id])
+  status BoardingStatus @default(SCHEDULED)
+  boardingMethod BoardingMethod?
+  boardedAt DateTime? @db.Timestamptz
+  safeDropAt DateTime? @db.Timestamptz
+  confirmedAt DateTime? @db.Timestamptz
+  employerSubsidyPaise Int @default(0)
+  workerCopayPaise Int @default(0)
+  attendanceVerified Boolean @default(false)
+  scans BoardingScan[]
+  ledger LedgerEntry[]
+  @@unique([tripId, workerId])
+  @@index([workerId])
+}
+model BoardingScan {
+  id String @id
+  bookingId String
+  booking BookingAndBoardingLog @relation(fields: [bookingId], references: [id])
+  scannedAt DateTime @db.Timestamptz
+}
+model LedgerEntry {
+  id String @id @default(uuid())
+  bookingId String
+  booking BookingAndBoardingLog @relation(fields: [bookingId], references: [id])
+  account LedgerAccount
+  amountPaise Int
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@unique([bookingId, account])
+}
+model SafetyIncident {
+  id String @id @default(uuid())
+  tripId String
+  trip Trip @relation(fields: [tripId], references: [id])
+  type IncidentType
+  lat Float?
+  lng Float?
+  resolvedAt DateTime? @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([tripId, resolvedAt])
+}
+model WebhookReceipt {
+  id String @id
+  reply String
+  receivedAt DateTime @default(now()) @db.Timestamptz
+}

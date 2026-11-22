@@ -1,0 +1,1 @@
+{"name":"@shramik/routing-engine","private":true,"type":"module","exports":"./src/index.ts","scripts":{"build":"tsc -p tsconfig.json","typecheck":"tsc -p tsconfig.json","test":"vitest run"},"dependencies":{"@shramik/shared-types":"workspace:*"}}
