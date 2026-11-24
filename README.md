@@ -72,6 +72,9 @@ The last command executes seeded integration tests that write disposable test tr
 
 - [Capability note](docs/CAPABILITY-NOTE.md)
 - [Prompt for an independent LLM stress test](docs/LLM-STRESS-TEST.md)
-- [Investor pitch deck](docs/gtm-investor-suite/pitch-deck.md)
-- [Valuation model assumptions](docs/gtm-investor-suite/valuation-model.md)
-- [Executive one-pager](docs/gtm-investor-suite/executive-one-pager.html)
+
+| Investor deliverable | Download | Reference |
+| --- | --- | --- |
+| Pitch deck | [PowerPoint (.pptx)](docs/gtm-investor-suite/Shramik-Transit-Investor-Deck.pptx) | [Deck outline](docs/gtm-investor-suite/pitch-deck.md) |
+| Valuation model | [Excel (.xlsx)](docs/gtm-investor-suite/Shramik-Transit-Valuation.xlsx) | [Model assumptions](docs/gtm-investor-suite/valuation-model.md) |
+| Executive one-pager | [PDF (.pdf)](docs/gtm-investor-suite/Shramik-Transit-Executive-Brief.pdf) | [HTML brief](docs/gtm-investor-suite/executive-one-pager.html) |
